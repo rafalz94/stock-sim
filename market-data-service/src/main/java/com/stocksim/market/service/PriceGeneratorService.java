@@ -24,8 +24,8 @@ public class PriceGeneratorService {
     private final RestTemplate restTemplate = new RestTemplate();
     private final Random random = new Random();
 
-    // @Value("${finnhub.token}")
-    private String apiToken = "REDACTED_FINNHUB_TOKEN";
+    @Value("${finnhub.token}")
+    private String apiToken;
 
     @Value("${finnhub.api-url}")
     private String apiUrl;
