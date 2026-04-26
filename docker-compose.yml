@@ -26,3 +26,22 @@ services:
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
       KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+
+  # ---------------------------------------------------------------------------
+  # ML PREDICTION SERVICE (Python / FastAPI / LSTM)
+  # ---------------------------------------------------------------------------
+  ml-prediction-service:
+    build:
+      context: ./ml-prediction-service
+    depends_on:
+      - kafka
+    ports:
+      - "8082:8082"
+    environment:
+      ML_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      ML_KAFKA_INPUT_TOPIC: market.prices
+      ML_KAFKA_OUTPUT_TOPIC: market.predictions
+      ML_LOG_LEVEL: INFO
+    volumes:
+      - ./ml-prediction-service/models:/app/models:ro
+    restart: unless-stopped
