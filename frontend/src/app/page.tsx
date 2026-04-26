@@ -1,10 +1,12 @@
 "use client";
 
 import { useMarketData } from "@/hooks/useMarketData";
+import { usePredictions } from "@/hooks/usePredictions";
 import { PriceCard } from "@/components/PriceCard";
 
 export default function Home() {
   const { prices, isConnected } = useMarketData();
+  const { predictions, isConnected: mlConnected } = usePredictions();
   const sortedSymbols = Object.keys(prices).sort();
 
   return (
@@ -15,11 +17,11 @@ export default function Home() {
           <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text text-transparent">
             StockSim <span className="text-slate-500 font-light">Live</span>
           </h1>
-          <p className="text-slate-400">Real-time Market Monitor</p>
+          <p className="text-slate-400">Real-time Market Monitor · ML Signals</p>
         </div>
-        <div className="flex items-center gap-2">
-          <div className={`w-3 h-3 rounded-full ${isConnected ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`} />
-          <span className="text-sm text-slate-400">{isConnected ? 'Live Feed' : 'Disconnected'}</span>
+        <div className="flex items-center gap-4 text-sm">
+          <Indicator label={isConnected ? 'Live Feed' : 'Disconnected'} active={isConnected} />
+          <Indicator label={mlConnected ? 'ML Signals' : 'ML Offline'} active={mlConnected} />
         </div>
       </div>
 
@@ -31,12 +33,16 @@ export default function Home() {
           ))
         ) : (
           sortedSymbols.map((symbol) => (
-            <PriceCard key={symbol} symbol={symbol} price={prices[symbol].price} />
+            <PriceCard
+              key={symbol}
+              symbol={symbol}
+              price={prices[symbol].price}
+              prediction={predictions[symbol]}
+            />
           ))
         )}
       </div>
 
-      {/* Main Trading Area Placeholder */}
       {/* Main Trading Area Placeholder */}
       <div className="w-full">
         <div className="bg-slate-900/50 rounded-2xl p-6 border border-slate-800 h-[600px] flex items-center justify-center text-slate-500">
@@ -50,3 +56,10 @@ export default function Home() {
     </main>
   );
 }
+
+const Indicator = ({ label, active }: { label: string; active: boolean }) => (
+  <div className="flex items-center gap-2">
+    <div className={`w-3 h-3 rounded-full ${active ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`} />
+    <span className="text-slate-400">{label}</span>
+  </div>
+);
