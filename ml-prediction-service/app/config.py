@@ -1,8 +1,8 @@
 from pathlib import Path
-from typing import Annotated, List
+from typing import List
 
 from pydantic import Field, field_validator
-from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -13,9 +13,8 @@ class Settings(BaseSettings):
     kafka_output_topic: str = "market.predictions"
     kafka_consumer_group: str = "ml-prediction-group"
 
-    # NoDecode disables pydantic-settings' default JSON parsing so ML_SYMBOLS=AAPL,GOOGL
-    # (CSV) is passed as a raw string and split by _split_symbols below.
-    symbols: Annotated[List[str], NoDecode] = Field(
+    # field_validator mode="before" handles both raw CSV string and pre-parsed list
+    symbols: List[str] = Field(
         default_factory=lambda: ["AAPL", "GOOGL", "AMZN", "TSLA", "MSFT"]
     )
 
