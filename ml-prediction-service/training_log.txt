@@ -1,0 +1,77 @@
+2026-07-29 22:20:36,281 INFO Fetching AAPL (2y, 1d)
+2026-07-29 22:20:36,603 INFO Fetching GOOGL (2y, 1d)
+2026-07-29 22:20:36,768 INFO Fetching AMZN (2y, 1d)
+2026-07-29 22:20:36,988 INFO Fetching TSLA (2y, 1d)
+2026-07-29 22:20:37,234 INFO Fetching MSFT (2y, 1d)
+2026-07-29 22:20:37,491 INFO Loaded 2505 close samples across 5 symbols
+2026-07-29 22:20:38,042 INFO Built 2445 training windows of size 60
+2026-07-29 22:20:40,812 INFO Epoch 1/50  train_loss=1.99916  val_loss=1.46976
+2026-07-29 22:20:40,816 INFO Saved improved weights → models/lstm_weights_new.pt (val_loss=1.46976)
+2026-07-29 22:20:41,764 INFO Epoch 2/50  train_loss=0.99354  val_loss=0.62191
+2026-07-29 22:20:41,767 INFO Saved improved weights → models/lstm_weights_new.pt (val_loss=0.62191)
+2026-07-29 22:20:42,715 INFO Epoch 3/50  train_loss=0.62012  val_loss=0.43083
+2026-07-29 22:20:42,719 INFO Saved improved weights → models/lstm_weights_new.pt (val_loss=0.43083)
+2026-07-29 22:20:43,669 INFO Epoch 4/50  train_loss=0.48082  val_loss=0.34132
+2026-07-29 22:20:43,675 INFO Saved improved weights → models/lstm_weights_new.pt (val_loss=0.34132)
+2026-07-29 22:20:44,612 INFO Epoch 5/50  train_loss=0.39924  val_loss=0.27857
+2026-07-29 22:20:44,616 INFO Saved improved weights → models/lstm_weights_new.pt (val_loss=0.27857)
+2026-07-29 22:20:45,567 INFO Epoch 6/50  train_loss=0.36222  val_loss=0.25294
+2026-07-29 22:20:45,571 INFO Saved improved weights → models/lstm_weights_new.pt (val_loss=0.25294)
+2026-07-29 22:20:46,706 INFO Epoch 7/50  train_loss=0.34405  val_loss=0.23581
+2026-07-29 22:20:46,710 INFO Saved improved weights → models/lstm_weights_new.pt (val_loss=0.23581)
+2026-07-29 22:20:47,654 INFO Epoch 8/50  train_loss=0.33682  val_loss=0.22336
+2026-07-29 22:20:47,658 INFO Saved improved weights → models/lstm_weights_new.pt (val_loss=0.22336)
+2026-07-29 22:20:48,600 INFO Epoch 9/50  train_loss=0.32168  val_loss=0.21017
+2026-07-29 22:20:48,604 INFO Saved improved weights → models/lstm_weights_new.pt (val_loss=0.21017)
+2026-07-29 22:20:49,552 INFO Epoch 10/50  train_loss=0.31293  val_loss=0.20601
+2026-07-29 22:20:49,557 INFO Saved improved weights → models/lstm_weights_new.pt (val_loss=0.20601)
+2026-07-29 22:20:50,622 INFO Epoch 11/50  train_loss=0.30348  val_loss=0.20203
+2026-07-29 22:20:50,629 INFO Saved improved weights → models/lstm_weights_new.pt (val_loss=0.20203)
+2026-07-29 22:20:51,899 INFO Epoch 12/50  train_loss=0.30153  val_loss=0.20355
+2026-07-29 22:20:53,219 INFO Epoch 13/50  train_loss=0.30209  val_loss=0.21172
+2026-07-29 22:20:54,158 INFO Epoch 14/50  train_loss=0.30347  val_loss=0.19772
+2026-07-29 22:20:54,163 INFO Saved improved weights → models/lstm_weights_new.pt (val_loss=0.19772)
+2026-07-29 22:20:55,108 INFO Epoch 15/50  train_loss=0.30065  val_loss=0.19711
+2026-07-29 22:20:55,112 INFO Saved improved weights → models/lstm_weights_new.pt (val_loss=0.19711)
+2026-07-29 22:20:56,061 INFO Epoch 16/50  train_loss=0.29100  val_loss=0.20093
+2026-07-29 22:20:57,002 INFO Epoch 17/50  train_loss=0.29412  val_loss=0.19470
+2026-07-29 22:20:57,008 INFO Saved improved weights → models/lstm_weights_new.pt (val_loss=0.19470)
+2026-07-29 22:20:57,955 INFO Epoch 18/50  train_loss=0.29100  val_loss=0.19274
+2026-07-29 22:20:57,959 INFO Saved improved weights → models/lstm_weights_new.pt (val_loss=0.19274)
+2026-07-29 22:20:58,918 INFO Epoch 19/50  train_loss=0.29350  val_loss=0.19469
+2026-07-29 22:20:59,867 INFO Epoch 20/50  train_loss=0.28898  val_loss=0.19895
+2026-07-29 22:21:00,825 INFO Epoch 21/50  train_loss=0.29248  val_loss=0.19420
+2026-07-29 22:21:01,787 INFO Epoch 22/50  train_loss=0.29005  val_loss=0.19136
+2026-07-29 22:21:01,792 INFO Saved improved weights → models/lstm_weights_new.pt (val_loss=0.19136)
+2026-07-29 22:21:02,752 INFO Epoch 23/50  train_loss=0.28169  val_loss=0.18660
+2026-07-29 22:21:02,755 INFO Saved improved weights → models/lstm_weights_new.pt (val_loss=0.18660)
+2026-07-29 22:21:03,898 INFO Epoch 24/50  train_loss=0.28698  val_loss=0.18752
+2026-07-29 22:21:05,172 INFO Epoch 25/50  train_loss=0.28405  val_loss=0.19069
+2026-07-29 22:21:06,436 INFO Epoch 26/50  train_loss=0.28290  val_loss=0.18790
+2026-07-29 22:21:07,381 INFO Epoch 27/50  train_loss=0.28670  val_loss=0.18980
+2026-07-29 22:21:08,321 INFO Epoch 28/50  train_loss=0.28476  val_loss=0.19316
+2026-07-29 22:21:09,267 INFO Epoch 29/50  train_loss=0.27923  val_loss=0.19063
+2026-07-29 22:21:10,210 INFO Epoch 30/50  train_loss=0.28158  val_loss=0.19220
+2026-07-29 22:21:11,159 INFO Epoch 31/50  train_loss=0.27669  val_loss=0.19146
+2026-07-29 22:21:12,097 INFO Epoch 32/50  train_loss=0.27854  val_loss=0.18808
+2026-07-29 22:21:13,049 INFO Epoch 33/50  train_loss=0.28258  val_loss=0.18845
+2026-07-29 22:21:14,012 INFO Epoch 34/50  train_loss=0.28690  val_loss=0.18703
+2026-07-29 22:21:14,962 INFO Epoch 35/50  train_loss=0.27866  val_loss=0.18754
+2026-07-29 22:21:15,908 INFO Epoch 36/50  train_loss=0.27686  val_loss=0.18591
+2026-07-29 22:21:15,914 INFO Saved improved weights → models/lstm_weights_new.pt (val_loss=0.18591)
+2026-07-29 22:21:17,115 INFO Epoch 37/50  train_loss=0.28328  val_loss=0.18800
+2026-07-29 22:21:18,436 INFO Epoch 38/50  train_loss=0.27606  val_loss=0.18753
+2026-07-29 22:21:19,629 INFO Epoch 39/50  train_loss=0.27388  val_loss=0.19261
+2026-07-29 22:21:20,580 INFO Epoch 40/50  train_loss=0.28280  val_loss=0.18767
+2026-07-29 22:21:21,523 INFO Epoch 41/50  train_loss=0.27930  val_loss=0.19044
+2026-07-29 22:21:22,473 INFO Epoch 42/50  train_loss=0.27913  val_loss=0.18452
+2026-07-29 22:21:22,477 INFO Saved improved weights → models/lstm_weights_new.pt (val_loss=0.18452)
+2026-07-29 22:21:23,497 INFO Epoch 43/50  train_loss=0.27648  val_loss=0.18629
+2026-07-29 22:21:24,487 INFO Epoch 44/50  train_loss=0.27242  val_loss=0.18856
+2026-07-29 22:21:25,445 INFO Epoch 45/50  train_loss=0.27641  val_loss=0.18863
+2026-07-29 22:21:26,410 INFO Epoch 46/50  train_loss=0.27575  val_loss=0.19044
+2026-07-29 22:21:27,374 INFO Epoch 47/50  train_loss=0.27697  val_loss=0.19013
+2026-07-29 22:21:28,336 INFO Epoch 48/50  train_loss=0.27340  val_loss=0.18835
+2026-07-29 22:21:29,319 INFO Epoch 49/50  train_loss=0.27133  val_loss=0.18723
+2026-07-29 22:21:30,642 INFO Epoch 50/50  train_loss=0.27543  val_loss=0.20326
+2026-07-29 22:21:30,644 INFO Training complete. Best val_loss=0.18452
