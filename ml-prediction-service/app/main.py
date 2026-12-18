@@ -5,13 +5,11 @@ from fastapi import FastAPI, Response
 
 from .config import settings
 from .kafka_bridge import KafkaBridge
+from .logging_config import configure_logging
 from .metrics import Metrics, render_prometheus
 from .model.predictor import Predictor
 
-logging.basicConfig(
-    level=settings.log_level,
-    format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
-)
+configure_logging(settings.log_level)
 logger = logging.getLogger("ml-prediction-service")
 
 

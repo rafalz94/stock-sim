@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <appender name="CONSOLE_ECS_JSON" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>{"@timestamp":"%d{yyyy-MM-dd'T'HH:mm:ss.SSSX,UTC}","log.level":"%level","service.name":"api-gateway","log.logger":"%logger{36}","ecs.version":"8.11.0","message":"%replace(%msg){'\"','\\\"'}"}%n</pattern>
+        </encoder>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE_ECS_JSON"/>
+    </root>
+</configuration>

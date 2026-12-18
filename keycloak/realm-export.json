@@ -1,0 +1,80 @@
+{
+  "realm": "stocksim",
+  "enabled": true,
+  "displayName": "StockSim Live (Local Demo Realm)",
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "accessTokenLifespan": 300,
+  "roles": {
+    "realm": [
+      {
+        "name": "INVESTOR",
+        "description": "Retail investor role for StockSim Live"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "stocksim-frontend",
+      "name": "StockSim Frontend SPA",
+      "description": "Public OAuth2/OIDC client with PKCE (S256) for Next.js frontend",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://localhost:3000/*"
+      ],
+      "webOrigins": [
+        "http://localhost:3000"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      }
+    },
+    {
+      "clientId": "stocksim-backend",
+      "name": "StockSim Backend M2M Client",
+      "description": "Confidential service-to-service client using OAuth2 Client Credentials flow",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "stocksim-backend-local-demo-secret"
+    }
+  ],
+  "users": [
+    {
+      "username": "investor",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "Investor",
+      "email": "investor@stocksim.local",
+      "attributes": {
+        "environment": [
+          "local-demo-only"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "investor",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "INVESTOR"
+      ]
+    }
+  ]
+}
