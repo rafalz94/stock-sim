@@ -2,7 +2,7 @@ import json
 import logging
 from datetime import datetime, timezone
 
-ECS_VERSION = "1.2.0"  # zgodnie z co.elastic.logging:logback-ecs-encoder 1.6.0 (moduły Java)
+ECS_VERSION = "1.2.0"  # Matches co.elastic.logging:logback-ecs-encoder 1.6.0 used in Java services
 DEFAULT_SERVICE_NAME = "ml-prediction-service"
 
 

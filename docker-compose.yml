@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   # ---------------------------------------------------------------------------
   # INFRASTRUCTURE
@@ -46,6 +44,7 @@ services:
     environment:
       KEYCLOAK_ADMIN: admin
       KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      KC_HOSTNAME_URL: ${KC_HOSTNAME_URL:-http://localhost:8180}
     volumes:
       - ./keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro
     restart: unless-stopped
@@ -132,6 +131,7 @@ services:
       REDIS_HOST: redis
       JWT_AUTH_ENABLED: ${JWT_AUTH_ENABLED:-true}
       KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/stocksim/protocol/openid-connect/certs
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI:-http://localhost:8180/realms/stocksim}
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health || exit 1"]
       interval: 10s
