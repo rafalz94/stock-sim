@@ -1,0 +1,9 @@
+=== ML Prediction Service — Inference Latency Benchmark ===
+Model:      lstm (models/lstm_weights.pt)
+Window:     60 ticks | Warmup: 50 | Iterations: 1000
+Mean:       0.848 ms  (std: 0.162 ms)
+Min / Max:  0.728 ms / 3.805 ms
+p50:        0.803 ms
+p95:        1.181 ms
+p99:        1.338 ms
+Throughput: 1159.1 predictions/sec
