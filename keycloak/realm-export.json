@@ -3,10 +3,10 @@
   "enabled": true,
   "displayName": "StockSim Live (Local Demo Realm)",
   "sslRequired": "external",
-  "registrationAllowed": false,
+  "registrationAllowed": true,
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
-  "accessTokenLifespan": 300,
+  "accessTokenLifespan": 900,
   "roles": {
     "realm": [
       {
@@ -90,7 +90,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "investor",
+          "value": "Investor-Demo-2026!",
           "temporary": false
         }
       ],
@@ -98,5 +98,8 @@
         "INVESTOR"
       ]
     }
-  ]
+  ],
+  "ssoSessionIdleTimeout": 28800,
+  "ssoSessionMaxLifespan": 28800,
+  "passwordPolicy": "length(12) and lowerCase(1) and digits(1) and specialChars(1) and notUsername(undefined)"
 }
