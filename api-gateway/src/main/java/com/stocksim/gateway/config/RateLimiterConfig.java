@@ -7,8 +7,10 @@ import org.springframework.context.annotation.Configuration;
 import reactor.core.publisher.Mono;
 
 /**
- * Configures Redis-backed rate limiting key resolution by client IP address
- * (mitigating OWASP API4:2023 Unrestricted Resource Consumption).
+ * Configures Redis-backed rate limiting key resolution strictly by the TCP
+ * peer remote address (mitigating OWASP API4:2023 Unrestricted Resource Consumption
+ * and CWE-348 Use of Less Trusted Source by ignoring spoofable X-Forwarded-For
+ * headers when not deployed behind a trusted reverse proxy).
  */
 @Configuration
 public class RateLimiterConfig {
@@ -16,13 +18,8 @@ public class RateLimiterConfig {
     @Bean
     public KeyResolver ipKeyResolver() {
         return exchange -> {
-            String forwardedFor = exchange.getRequest().getHeaders().getFirst("X-Forwarded-For");
-            if (forwardedFor != null && !forwardedFor.isBlank()) {
-                String firstIp = forwardedFor.split(",")[0].trim();
-                if (!firstIp.isEmpty()) {
-                    return Mono.just(firstIp);
-                }
-            }
+            // Do not trust X-Forwarded-For directly (CWE-348): any client can spoof
+            // the header to bypass IP-based rate limits when no trusted proxy strips it.
             InetSocketAddress remoteAddress = exchange.getRequest().getRemoteAddress();
             if (remoteAddress != null) {
                 if (remoteAddress.getAddress() != null) {

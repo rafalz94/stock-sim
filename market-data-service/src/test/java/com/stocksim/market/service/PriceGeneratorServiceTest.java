@@ -144,4 +144,22 @@ class PriceGeneratorServiceTest {
         assertThat(published.getPrice()).isBetween(149.00, 151.00);
         assertThat(published.getTimestamp()).isPositive();
     }
+
+    @Test
+    @SuppressWarnings("rawtypes")
+    void getCurrentPricesReturnsUnmodifiableCopyOfLatestPrices() {
+        when(restTemplate.exchange(
+                eq(API_URL + "AAPL"),
+                eq(HttpMethod.GET),
+                any(HttpEntity.class),
+                eq(Map.class)))
+                .thenReturn(ResponseEntity.ok(Map.of("c", 192.45)));
+
+        service.fetchRealPrices();
+
+        Map<String, Double> snapshot = service.getCurrentPrices();
+        assertThat(snapshot).containsEntry("AAPL", 192.45);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> snapshot.put("MSFT", 400.0))
+                .isInstanceOf(UnsupportedOperationException.class);
+    }
 }

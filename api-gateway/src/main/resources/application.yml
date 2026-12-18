@@ -13,6 +13,7 @@ spring:
       resourceserver:
         jwt:
           jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/stocksim/protocol/openid-connect/certs}
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/stocksim}
   cloud:
     gateway:
       discovery:
@@ -51,10 +52,16 @@ spring:
             - Path=/ws/**
           filters:
             - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 1
+                redis-rate-limiter.burstCapacity: 10
+                key-resolver: "#{@ipKeyResolver}"
 
 app:
   security:
     jwt-enabled: ${JWT_AUTH_ENABLED:false}
+    jwt-audience: ${JWT_AUDIENCE:stocksim-frontend}
 
 eureka:
   client:

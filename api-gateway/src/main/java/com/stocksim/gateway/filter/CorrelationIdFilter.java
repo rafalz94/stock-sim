@@ -1,6 +1,7 @@
 package com.stocksim.gateway.filter;
 
 import java.util.UUID;
+import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
@@ -20,13 +21,15 @@ import reactor.core.publisher.Mono;
 public class CorrelationIdFilter implements GlobalFilter, Ordered {
 
     public static final String CORRELATION_ID_HEADER = "X-Request-Id";
+    private static final Pattern VALID_REQUEST_ID = Pattern.compile("^[A-Za-z0-9-]{1,64}$");
     private static final Logger log = LoggerFactory.getLogger(CorrelationIdFilter.class);
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         String incomingId = exchange.getRequest().getHeaders().getFirst(CORRELATION_ID_HEADER);
-        String requestId = (incomingId != null && !incomingId.isBlank())
-                ? incomingId.trim()
+        String trimmedId = (incomingId != null) ? incomingId.trim() : null;
+        String requestId = (trimmedId != null && VALID_REQUEST_ID.matcher(trimmedId).matches())
+                ? trimmedId
                 : UUID.randomUUID().toString();
 
         ServerHttpRequest mutatedRequest = exchange.getRequest()

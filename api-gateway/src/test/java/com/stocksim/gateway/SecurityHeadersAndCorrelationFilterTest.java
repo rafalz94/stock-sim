@@ -73,4 +73,29 @@ class SecurityHeadersAndCorrelationFilterTest {
         assertThat(downstreamExchange.get().getRequest().getHeaders()
                 .getFirst(CorrelationIdFilter.CORRELATION_ID_HEADER)).isEqualTo(existingId);
     }
+
+    @Test
+    void correlationIdFilterRejectsLogInjectionPayloadAndGeneratesUuid() {
+        CorrelationIdFilter filter = new CorrelationIdFilter();
+        String maliciousPayload = "x\\\",\"log.level\":\"FAKE";
+        MockServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("/api/market/prices")
+                        .header(CorrelationIdFilter.CORRELATION_ID_HEADER, maliciousPayload)
+                        .build());
+        AtomicReference<ServerWebExchange> downstreamExchange = new AtomicReference<>();
+
+        filter.filter(exchange, ex -> {
+            downstreamExchange.set(ex);
+            return Mono.empty();
+        }).block();
+
+        String responseId = exchange.getResponse().getHeaders()
+                .getFirst(CorrelationIdFilter.CORRELATION_ID_HEADER);
+        String downstreamId = downstreamExchange.get().getRequest().getHeaders()
+                .getFirst(CorrelationIdFilter.CORRELATION_ID_HEADER);
+
+        assertThat(responseId).isNotEqualTo(maliciousPayload);
+        assertThat(downstreamId).isEqualTo(responseId);
+        assertThat(UUID.fromString(responseId)).isNotNull();
+    }
 }

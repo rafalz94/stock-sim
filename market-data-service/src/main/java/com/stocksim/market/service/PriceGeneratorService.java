@@ -145,4 +145,11 @@ public class PriceGeneratorService {
             kafkaTemplate.send("market.prices", symbol, priceUpdate);
         });
     }
+
+    /**
+     * Returns an unmodifiable snapshot of the latest known stock prices.
+     */
+    public Map<String, Double> getCurrentPrices() {
+        return Map.copyOf(stockPrices);
+    }
 }

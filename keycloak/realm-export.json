@@ -33,6 +33,14 @@
       "webOrigins": [
         "http://localhost:3000"
       ],
+      "defaultClientScopes": [
+        "roles",
+        "web-origins"
+      ],
+      "optionalClientScopes": [
+        "profile",
+        "email"
+      ],
       "attributes": {
         "pkce.code.challenge.method": "S256"
       }

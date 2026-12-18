@@ -14,18 +14,19 @@ class RateLimiterConfigTest {
     private final KeyResolver ipKeyResolver = new RateLimiterConfig().ipKeyResolver();
 
     @Test
-    void extractsFirstIpFromXForwardedForHeader() {
+    void ignoresSpoofedXForwardedForHeaderAndUsesRemoteAddress() {
         MockServerWebExchange exchange = MockServerWebExchange.from(
                 MockServerHttpRequest.get("/api/market/prices")
                         .header("X-Forwarded-For", "203.0.113.42, 10.0.0.5")
+                        .remoteAddress(new InetSocketAddress("198.51.100.7", 54321))
                         .build());
 
         String key = ipKeyResolver.resolve(exchange).block();
-        assertThat(key).isEqualTo("203.0.113.42");
+        assertThat(key).isEqualTo("198.51.100.7");
     }
 
     @Test
-    void fallsBackToRemoteAddressWhenXForwardedForAbsent() {
+    void resolvesIpFromRemoteAddressWhenXForwardedForAbsent() {
         MockServerWebExchange exchange = MockServerWebExchange.from(
                 MockServerHttpRequest.get("/api/market/prices")
                         .remoteAddress(new InetSocketAddress("198.51.100.7", 54321))
@@ -36,9 +37,11 @@ class RateLimiterConfigTest {
     }
 
     @Test
-    void fallsBackToAnonymousWhenNoIpAvailable() {
+    void fallsBackToAnonymousWhenNoRemoteAddressEvenIfXForwardedForPresent() {
         MockServerWebExchange exchange = MockServerWebExchange.from(
-                MockServerHttpRequest.get("/api/market/prices").build());
+                MockServerHttpRequest.get("/api/market/prices")
+                        .header("X-Forwarded-For", "203.0.113.42")
+                        .build());
 
         String key = ipKeyResolver.resolve(exchange).block();
         assertThat(key).isEqualTo("anonymous");
