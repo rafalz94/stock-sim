@@ -16,8 +16,15 @@ RUN pip install --upgrade pip \
  && pip install --index-url https://download.pytorch.org/whl/cpu torch==2.3.0 \
  && pip install -r requirements.txt
 
-COPY app ./app
-COPY models ./models
+# Create a non-root user for container runtime hardening.
+RUN adduser --disabled-password --gecos "" appuser
+
+COPY --chown=appuser:appuser app ./app
+# Copy pre-trained LSTM weights (models/ directory is committed in the repo;
+# if weights are absent at runtime, Predictor safely falls back to momentum baseline).
+COPY --chown=appuser:appuser models ./models
+
+USER appuser
 
 EXPOSE 8082
 

@@ -2,7 +2,7 @@ import asyncio
 import json
 import logging
 import time
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
 
 from aiokafka import AIOKafkaConsumer, AIOKafkaProducer
 from pydantic import ValidationError
@@ -11,6 +11,9 @@ from .config import Settings
 from .model.predictor import Predictor
 from .schemas import Prediction, StockPrice
 from .signals import classify
+
+if TYPE_CHECKING:
+    from .metrics import Metrics
 
 logger = logging.getLogger(__name__)
 
@@ -27,12 +30,13 @@ class KafkaBridge:
         self._task: Optional[asyncio.Task] = None
 
     async def start(self) -> None:
+        # Receive raw bytes (no value_deserializer) so poison-pill invalid UTF-8/JSON
+        # messages are handled gracefully inside _handle() instead of crashing _run().
         self._consumer = AIOKafkaConsumer(
             self.settings.kafka_input_topic,
             bootstrap_servers=self.settings.kafka_bootstrap_servers,
             group_id=self.settings.kafka_consumer_group,
-            value_deserializer=lambda b: json.loads(b.decode("utf-8")),
-            key_deserializer=lambda b: b.decode("utf-8") if b else None,
+            key_deserializer=lambda b: b.decode("utf-8", errors="replace") if b else None,
             auto_offset_reset="latest",
             enable_auto_commit=True,
         )
@@ -75,11 +79,35 @@ class KafkaBridge:
             logger.exception("Kafka consume loop crashed")
             raise
 
-    async def _handle(self, raw: dict) -> None:
+    async def _handle(self, raw: bytes | bytearray | dict | None) -> None:
+        if raw is None:
+            logger.warning("Dropping empty Kafka payload (None)")
+            if self.metrics:
+                self.metrics.malformed_messages.inc()
+            return
+
+        if isinstance(raw, (bytes, bytearray)):
+            try:
+                payload = json.loads(raw.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                logger.warning("Dropping malformed Kafka payload (invalid UTF-8/JSON): %s", exc)
+                if self.metrics:
+                    self.metrics.malformed_messages.inc()
+                return
+        elif isinstance(raw, dict):
+            payload = raw
+        else:
+            logger.warning("Dropping unexpected Kafka payload type: %s", type(raw).__name__)
+            if self.metrics:
+                self.metrics.malformed_messages.inc()
+            return
+
         try:
-            price = StockPrice.model_validate(raw)
+            price = StockPrice.model_validate(payload)
         except ValidationError as exc:
             logger.warning("Dropping malformed StockPrice: %s", exc)
+            if self.metrics:
+                self.metrics.malformed_messages.inc()
             return
 
         if self.settings.symbols and price.symbol not in self.settings.symbols:
@@ -89,9 +117,13 @@ class KafkaBridge:
         if self.metrics:
             self.metrics.prices_consumed.inc()
 
+        start_ts = time.perf_counter()
         result = self.predictor.predict(price.symbol)
+        elapsed_sec = time.perf_counter() - start_ts
         if result is None:
             return  # window not yet full
+        if self.metrics:
+            self.metrics.inference_duration.observe(elapsed_sec)
 
         predicted_price, confidence, model_id = result
         signal, change = classify(

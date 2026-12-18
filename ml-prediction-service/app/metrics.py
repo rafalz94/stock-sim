@@ -1,4 +1,4 @@
-from prometheus_client import CONTENT_TYPE_LATEST, Counter, generate_latest
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 
 
 class Metrics:
@@ -11,6 +11,15 @@ class Metrics:
             "ml_predictions_sent_total",
             "Total predictions published to market.predictions",
             labelnames=("signal",),
+        )
+        self.malformed_messages = Counter(
+            "ml_malformed_messages_total",
+            "Total malformed Kafka messages dropped due to invalid encoding, JSON, or schema",
+        )
+        self.inference_duration = Histogram(
+            "ml_inference_duration_seconds",
+            "Duration of model inference calls in seconds",
+            buckets=(0.0005, 0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0),
         )
 
 

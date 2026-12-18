@@ -41,7 +41,11 @@ class Predictor:
             )
             return
         try:
-            checkpoint = torch.load(self.model_path, map_location="cpu")
+            # CWE-502 mitigation: restrict deserialization to tensors and basic Python types
+            # so untrusted or tampered checkpoint files cannot execute arbitrary pickle code.
+            checkpoint = torch.load(self.model_path, map_location="cpu", weights_only=True)
+            if not isinstance(checkpoint, dict) or "state_dict" not in checkpoint:
+                raise ValueError("Invalid checkpoint structure: expected dict with 'state_dict'")
             model = PriceLSTM(
                 hidden_size=checkpoint.get("hidden_size", 32),
                 num_layers=checkpoint.get("num_layers", 2),
@@ -49,9 +53,13 @@ class Predictor:
             model.load_state_dict(checkpoint["state_dict"])
             model.eval()
             self._model = model
-            logger.info("Loaded LSTM weights from %s", self.model_path)
+            logger.info("Loaded LSTM weights from %s (weights_only=True)", self.model_path)
         except Exception as exc:
-            logger.exception("Failed to load model weights (%s); using fallback.", exc)
+            logger.exception(
+                "Failed to load model weights safely (%s); using momentum fallback. "
+                "If this is a legacy checkpoint, re-train with `python -m app.model.train`.",
+                exc,
+            )
 
     @property
     def model_id(self) -> str:
