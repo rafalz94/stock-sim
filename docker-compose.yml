@@ -45,3 +45,67 @@ services:
     volumes:
       - ./ml-prediction-service/models:/app/models:ro
     restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # JAVA MICROSERVICES (Full Containerized Stack: --profile full)
+  # Internal services do not expose host ports; api-gateway (:8080) is the
+  # single public entry point.
+  # ---------------------------------------------------------------------------
+  discovery-server:
+    profiles: ["full"]
+    build:
+      context: .
+      dockerfile: discovery-server/Dockerfile
+    environment:
+      EUREKA_INSTANCE_HOSTNAME: discovery-server
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8761/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    restart: unless-stopped
+
+  market-data-service:
+    profiles: ["full"]
+    build:
+      context: .
+      dockerfile: market-data-service/Dockerfile
+    depends_on:
+      kafka:
+        condition: service_started
+      discovery-server:
+        condition: service_healthy
+    environment:
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+      FINNHUB_TOKEN: ${FINNHUB_TOKEN}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 25s
+    restart: unless-stopped
+
+  api-gateway:
+    profiles: ["full"]
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 25s
+    restart: unless-stopped

@@ -8,19 +8,25 @@ spring:
     gateway:
       discovery:
         locator:
-          enabled: true
+          enabled: false
       globalcors:
         cors-configurations:
           '[/**]':
             allowedOrigins: "http://localhost:3000"
-            allowedMethods: "*"
-            allowedHeaders: "*"
+            allowedMethods:
+              - GET
+              - POST
+              - OPTIONS
+            allowedHeaders:
+              - Content-Type
+              - Authorization
+              - X-Requested-With
       routes:
         - id: market-data-service
           uri: lb://MARKET-DATA-SERVICE
           predicates:
             - Path=/api/market/**
-        
+
         - id: market-ws
           uri: lb://MARKET-DATA-SERVICE
           predicates:
@@ -28,14 +34,13 @@ spring:
           filters:
             - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
 
-        - id: discovery-server
-          uri: http://localhost:8761
-          predicates:
-            - Path=/eureka/web
-          filters:
-            - SetPath=/
-
 eureka:
   client:
     service-url:
       defaultZone: http://localhost:8761/eureka/
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

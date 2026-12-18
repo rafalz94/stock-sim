@@ -1,82 +1,95 @@
-# StockSim Live - Real-time High-Frequency Trading Simulator
+# StockSim Live - Real-Time Stock Market Simulator
 
-**StockSim Live** is a robust, microservices-based stock market simulator that mimics a high-frequency trading environment. It ingests real-time market data, bridges it via Kafka to WebSockets, and streams live price updates to a modern Next.js dashboard.
+**StockSim Live** is a distributed microservices-based stock market simulator built with Java 21, Spring Boot 3, Apache Kafka, Python (FastAPI/PyTorch), and Next.js. It ingests reference quotes from Finnhub, simulates high-frequency price ticks, streams events over Kafka to an LSTM prediction service and WebSocket clients, and visualizes live market data and forecasts in a web dashboard.
 
-![Microservices Architecture](https://img.shields.io/badge/Architecture-Microservices-blue)
-![Java](https://img.shields.io/badge/Java-21-orange)
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.2-green)
-![Kafka](https://img.shields.io/badge/Kafka-Event%20Streaming-black)
-![Next.js](https://img.shields.io/badge/Next.js-14-white)
+## Architecture
 
-## 🏗️ Architecture
+The system follows an event-driven microservices architecture:
 
-The system is built on a distributed microservices event-driven architecture:
+1. **Market Data Service (`market-data-service`)**
+   - Fetches reference prices from the Finnhub REST API using the `X-Finnhub-Token` HTTP header, 5-second connect/read timeouts, positive-price validation, and exponential backoff retry.
+   - Simulates 1-second price micro-movements and publishes `StockPrice` events to Apache Kafka (`market.prices`).
+   - Consumes `market.prices` and `market.predictions` (produced by the Python ML service without Spring type headers) and broadcasts updates over WebSockets (STOMP/SockJS).
+2. **ML Prediction Service (`ml-prediction-service`)**
+   - FastAPI + PyTorch LSTM consumer/producer reading `market.prices` and publishing forecasts to `market.predictions`.
+3. **API Gateway (`api-gateway`)**
+   - Single public entry point (`:8080`) built with Spring Cloud Gateway.
+   - Routes `/api/market/**` and `/ws/**` via Eureka service discovery, enforces restricted CORS and HTTP security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`), and disables automatic discovery locator routing.
+4. **Discovery Server (`discovery-server`)**
+   - Netflix Eureka service registry (internal-only; not exposed through the API Gateway).
+5. **Frontend (`frontend`)**
+   - Next.js 14 App Router + Tailwind CSS dashboard subscribing to live prices and ML predictions over WebSockets.
+6. **Infrastructure**
+   - Apache Kafka and Zookeeper (Confluent images).
 
-1.  **Market Data Service**:
-    *   Fetches real seed prices from external APIs (Finnhub).
-    *   Simulates realistic HFT micro-movements (random walk).
-    *   Publishes ticks to **Apache Kafka** (`market.prices`).
-    *   Consumes its own stream to broadcast via **WebSockets (STOMP)**.
-2.  **API Gateway**:
-    *   Central entry point (Spring Cloud Gateway).
-    *   Handles routing (`/api/**`, `/ws/**`) and CORS.
-3.  **Discovery Server**:
-    *   Service Registry (Eureka) for dynamic load balancing.
-4.  **Frontend**:
-    *   Next.js 14 App Router + Tailwind CSS.
-    *   Connects to WebSocket to render live "Red/Green" price cards.
-5.  **Infrastructure**:
-    *   **Kafka + Zookeeper**: Event backbone using Confluent images.
+## Tech Stack
 
-## 🚀 Tech Stack
+- **Backend**: Java 21, Spring Boot 3.2, Spring Cloud (Gateway, Eureka), Spring Kafka, Spring Boot Actuator
+- **ML Service**: Python, FastAPI, PyTorch
+- **Messaging**: Apache Kafka, WebSocket (STOMP/SockJS)
+- **Frontend**: TypeScript, Next.js, React, Tailwind CSS, Recharts
+- **DevOps**: Docker, Docker Compose, Maven
 
-*   **Backend**: Java 21, Spring Boot 3, Spring Cloud (Gateway, Eureka), Spring Kafka.
-*   **Messaging**: Apache Kafka, WebSocket (STOMP/SockJS).
-*   **Frontend**: TypeScript, Next.js, React, Tailwind CSS, Recharts.
-*   **DevOps**: Docker Compose, Maven.
+## Prerequisites
 
-## 🛠️ Getting Started
+- **Java 21 SDK** and **Maven 3.9+** (for local execution and running tests)
+- **Node.js 20+** (for the frontend)
+- **Docker** and **Docker Compose**
 
-### Prerequisites
+Configure the Finnhub API key before starting the system:
 
-*   **Java 21 SDK**
-*   **Node.js 20+**
-*   **Docker Desktop** (running)
-*   **Maven**
-
-### 1. Start Infrastructure
-Spin up Kafka and Zookeeper:
 ```bash
-docker-compose up -d
+cp .env.example .env
+# Set FINNHUB_TOKEN in .env
 ```
 
-### 2. Start Microservices
-Run the following Spring Boot apps (order matters for stability, though Eureka handles eventual consistency):
+## Running the System
 
-1.  **Discovery Server** (`discovery-server`) -> http://localhost:8761
-2.  **API Gateway** (`api-gateway`) -> http://localhost:8080
-3.  **Market Data Service** (`market-data-service`) -> http://localhost:8081
+### Option A: Full Containerized Backend (`docker compose --profile full`)
 
-*(You can run them via your IDE or `mvn spring-boot:run -pl <module-name>`)*
+Starts Zookeeper, Kafka, `ml-prediction-service`, `discovery-server`, `market-data-service`, and `api-gateway` in multi-stage non-root containers. Internal Java services (`discovery-server`, `market-data-service`) do not expose host ports; only `api-gateway` is published on port `8080`.
 
-### 3. Start Frontend
-Navigate to the frontend directory and launch the dashboard:
+```bash
+docker compose --profile full up --build -d
+```
+
+### Option B: Hybrid Local Development
+
+1. Start infrastructure and the ML prediction service:
+   ```bash
+   docker compose up -d
+   ```
+2. Run the Java microservices locally (in order):
+   ```bash
+   mvn spring-boot:run -pl discovery-server
+   mvn spring-boot:run -pl api-gateway
+   mvn spring-boot:run -pl market-data-service
+   ```
+
+### Start the Frontend
+
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
 
-### 4. Live Dashboard
-Open **http://localhost:3000**.
-You should see:
-*   "Live Feed" indicator (Green).
-*   Real-time flashing price cards for AAPL, GOOGL, MSFT, etc.
+Open `http://localhost:3000` to view the live dashboard.
 
+## Running Tests
 
+Run the Java unit test suite from the `projekt/` directory:
 
-## 🔐 Security Note
-The project uses a default API token for Finnhub for demonstration purposes. In a production environment, this should be injected via the `FINNHUB_TOKEN` environment variable.
+```bash
+mvn test
+```
 
----
-*Built for Portfolio Demonstration*
+The test suite covers Finnhub header authentication (verifying no token leakage in URLs), non-positive price filtering, transient error retries, Kafka price publishing, and cross-language JSON deserialization of `Prediction` messages without Spring `__TypeId__` headers.
+
+## Security Hardening
+
+- **Secret management**: The Finnhub API token is supplied via the `FINNHUB_TOKEN` environment variable and transmitted in the `X-Finnhub-Token` HTTP header rather than query parameters (mitigating CWE-598).
+- **Gateway hardening**: `spring.cloud.gateway.discovery.locator` is disabled, internal Eureka routes are not exposed, CORS is restricted to explicit methods (`GET`, `POST`, `OPTIONS`) and headers (`Content-Type`, `Authorization`, `X-Requested-With`), and a global filter attaches standard HTTP security response headers.
+- **Deserialization & Actuator**: Kafka `JsonDeserializer` trusted packages are restricted to `com.stocksim.market.dto`. Spring Boot Actuator exposes only the `health` endpoint on each service.
+- **Container hardening**: All Java Docker images use multi-stage builds with minimal Eclipse Temurin 21 JRE runtime images executing as a non-root `appuser`.
+- End-user authentication (OAuth2/Keycloak) and gateway rate limiting are documented as future work in the thesis.

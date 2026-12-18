@@ -30,7 +30,7 @@ public class KafkaConfig {
     public ConsumerFactory<String, Prediction> predictionConsumerFactory() {
         JsonDeserializer<Prediction> deserializer = new JsonDeserializer<>(Prediction.class, false);
         deserializer.setUseTypeHeaders(false);
-        deserializer.addTrustedPackages("*");
+        deserializer.addTrustedPackages("com.stocksim.market.dto");
 
         Map<String, Object> props = new HashMap<>();
         props.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrapServers);
