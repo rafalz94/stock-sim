@@ -1,13 +1,21 @@
 "use client";
 
+import { useState } from "react";
 import { useMarketData } from "@/hooks/useMarketData";
 import { usePredictions } from "@/hooks/usePredictions";
 import { PriceCard } from "@/components/PriceCard";
+import { LivePriceChart } from "@/components/LivePriceChart";
 
 export default function Home() {
-  const { prices, isConnected } = useMarketData();
+  const { prices, prevPrices, priceHistory, isConnected } = useMarketData();
   const { predictions, isConnected: mlConnected } = usePredictions();
   const sortedSymbols = Object.keys(prices).sort();
+
+  const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
+  const activeSymbol =
+    selectedSymbol && prices[selectedSymbol]
+      ? selectedSymbol
+      : (sortedSymbols[0] ?? null);
 
   return (
     <main className="min-h-screen bg-slate-950 text-white p-8">
@@ -37,22 +45,27 @@ export default function Home() {
               key={symbol}
               symbol={symbol}
               price={prices[symbol].price}
+              prevPrice={prevPrices[symbol]}
               prediction={predictions[symbol]}
+              selected={symbol === activeSymbol}
+              onSelect={() => setSelectedSymbol(symbol)}
             />
           ))
         )}
       </div>
 
-      {/* Main Trading Area Placeholder */}
+      {/* Main Live Chart */}
       <div className="w-full">
-        <div className="bg-slate-900/50 rounded-2xl p-6 border border-slate-800 h-[600px] flex items-center justify-center text-slate-500">
-          <div className="text-center">
-            <h3 className="text-2xl font-bold text-slate-300 mb-2">Live Market Visualization</h3>
-            <p>Real-time chart integration coming soon...</p>
-          </div>
-        </div>
+        <LivePriceChart
+          symbols={sortedSymbols}
+          selectedSymbol={activeSymbol}
+          onSelectSymbol={setSelectedSymbol}
+          priceHistory={priceHistory}
+          currentPrice={activeSymbol ? prices[activeSymbol]?.price : undefined}
+          prediction={activeSymbol ? predictions[activeSymbol] : undefined}
+          isConnected={isConnected}
+        />
       </div>
-
     </main>
   );
 }

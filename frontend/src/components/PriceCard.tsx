@@ -7,6 +7,8 @@ type PriceCardProps = {
     price: number;
     prevPrice?: number;
     prediction?: Prediction;
+    selected?: boolean;
+    onSelect?: () => void;
 };
 
 const SIGNAL_STYLES: Record<Signal, { bg: string; text: string; label: string }> = {
@@ -15,11 +17,27 @@ const SIGNAL_STYLES: Record<Signal, { bg: string; text: string; label: string }>
     HOLD: { bg: 'bg-slate-500/15 border-slate-500/40', text: 'text-slate-300', label: 'HOLD' },
 };
 
-export const PriceCard = ({ symbol, price, prevPrice, prediction }: PriceCardProps) => {
-    const isUp = prevPrice ? price >= prevPrice : true;
+export const PriceCard = ({
+    symbol,
+    price,
+    prevPrice,
+    prediction,
+    selected = false,
+    onSelect,
+}: PriceCardProps) => {
+    const isUp = prevPrice === undefined ? true : price >= prevPrice;
 
     return (
-        <div className="bg-slate-800 p-4 rounded-xl border border-slate-700 shadow-lg min-w-[200px]">
+        <button
+            type="button"
+            onClick={onSelect}
+            aria-pressed={selected}
+            className={`w-full text-left p-4 rounded-xl border shadow-lg min-w-[200px] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+                selected
+                    ? 'bg-slate-800/95 border-cyan-500/70 ring-1 ring-cyan-500/30'
+                    : 'bg-slate-800 border-slate-700 hover:border-slate-600'
+            }`}
+        >
             <div className="flex justify-between items-start">
                 <div className="text-slate-400 text-sm font-medium">{symbol}</div>
                 {prediction && <SignalBadge signal={prediction.signal} />}
@@ -52,11 +70,11 @@ export const PriceCard = ({ symbol, price, prevPrice, prediction }: PriceCardPro
                     </div>
                 </div>
             )}
-        </div>
+        </button>
     );
 };
 
-const SignalBadge = ({ signal }: { signal: Signal }) => {
+export const SignalBadge = ({ signal }: { signal: Signal }) => {
     const style = SIGNAL_STYLES[signal];
     const Icon = signal === 'BUY' ? ArrowUp : signal === 'SELL' ? ArrowDown : Minus;
     return (

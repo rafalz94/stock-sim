@@ -8,35 +8,78 @@ export type StockPrice = {
     timestamp: number;
 };
 
+export type PricePoint = {
+    timestamp: number;
+    time: string;
+    price: number;
+};
+
+type MarketState = {
+    prices: Record<string, StockPrice>;
+    prevPrices: Record<string, number>;
+    priceHistory: Record<string, PricePoint[]>;
+};
+
+const MAX_HISTORY_POINTS = 60;
+const WS_URL = process.env.NEXT_PUBLIC_WS_URL ?? 'http://localhost:8080/ws';
+
 export const useMarketData = () => {
-    const [prices, setPrices] = useState<Record<string, StockPrice>>({});
+    const [state, setState] = useState<MarketState>({
+        prices: {},
+        prevPrices: {},
+        priceHistory: {},
+    });
     const [isConnected, setIsConnected] = useState(false);
 
     useEffect(() => {
         // Connect to API Gateway -> Market Data Service
-        const socket = new SockJS('http://localhost:8080/ws');
-
         const client = new Client({
-            webSocketFactory: () => socket,
+            webSocketFactory: () => new SockJS(WS_URL),
             onConnect: () => {
-                console.log('Connected to WebSocket');
                 setIsConnected(true);
 
                 client.subscribe('/topic/prices', (message) => {
                     if (message.body) {
                         const priceUpdate: StockPrice = JSON.parse(message.body);
-                        setPrices((prev) => ({
-                            ...prev,
-                            [priceUpdate.symbol]: priceUpdate,
-                        }));
+                        const rawTs = priceUpdate.timestamp || Date.now();
+                        const tsMs = rawTs < 1e12 ? rawTs * 1000 : rawTs;
+                        const time = new Date(tsMs).toLocaleTimeString([], {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            second: '2-digit',
+                        });
+
+                        setState((prev) => {
+                            const existing = prev.prices[priceUpdate.symbol];
+                            const nextPrevPrices =
+                                existing !== undefined
+                                    ? { ...prev.prevPrices, [priceUpdate.symbol]: existing.price }
+                                    : prev.prevPrices;
+
+                            const existingHistory = prev.priceHistory[priceUpdate.symbol] ?? [];
+                            const nextHistory = [
+                                ...existingHistory,
+                                { timestamp: tsMs, time, price: priceUpdate.price },
+                            ].slice(-MAX_HISTORY_POINTS);
+
+                            return {
+                                prices: {
+                                    ...prev.prices,
+                                    [priceUpdate.symbol]: priceUpdate,
+                                },
+                                prevPrices: nextPrevPrices,
+                                priceHistory: {
+                                    ...prev.priceHistory,
+                                    [priceUpdate.symbol]: nextHistory,
+                                },
+                            };
+                        });
                     }
                 });
             },
-            onDisconnect: () => {
-                console.log('Disconnected');
-                setIsConnected(false);
-            },
-            // debug: (str) => console.log(str),
+            onDisconnect: () => setIsConnected(false),
+            onWebSocketClose: () => setIsConnected(false),
+            onStompError: () => setIsConnected(false),
         });
 
         client.activate();
@@ -46,5 +89,10 @@ export const useMarketData = () => {
         };
     }, []);
 
-    return { prices, isConnected };
+    return {
+        prices: state.prices,
+        prevPrices: state.prevPrices,
+        priceHistory: state.priceHistory,
+        isConnected,
+    };
 };
