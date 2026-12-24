@@ -15,11 +15,11 @@ The system follows an event-driven microservices architecture:
 3. **API Gateway (`api-gateway`)**
    - Single public entry point (`:8080`) built with Spring Cloud Gateway.
    - Routes `/api/market/**` and `/ws/**` via Eureka service discovery, enforces restricted CORS and HTTP security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`), and disables automatic discovery locator routing.
-   - Enforces Redis-backed Token Bucket rate limiting (`RequestRateLimiter` per client IP via `ipKeyResolver`) on `/api/market/**`, attaches and propagates `X-Request-Id` correlation IDs with ECS 8.11.0 JSON logging, and supports OAuth2 JWT (RS256) Resource Server validation against Keycloak (`JWT_AUTH_ENABLED`).
+   - Enforces Redis-backed Token Bucket rate limiting (`RequestRateLimiter` per client IP via `ipKeyResolver`) on `/api/market/**` and `/ws/**`, attaches and propagates `X-Request-Id` correlation IDs with ECS 1.2.0 JSON logging, and supports OAuth2 JWT (RS256) Resource Server validation against Keycloak (`JWT_AUTH_ENABLED`).
 4. **Discovery Server (`discovery-server`)**
    - Netflix Eureka service registry (internal-only; not exposed through the API Gateway).
 5. **Frontend (`frontend`)**
-   - Next.js 14 App Router + Tailwind CSS dashboard subscribing to live prices and ML predictions over WebSockets.
+   - Next.js 16 App Router + Tailwind CSS dashboard subscribing to live prices and ML predictions over WebSockets.
 6. **Infrastructure**
    - Apache Kafka and Zookeeper (Confluent images), Redis 7 (gateway rate limiting), and Keycloak 24 (`--profile full`, auto-importing `keycloak/realm-export.json` for realm `stocksim`).
 
@@ -90,9 +90,9 @@ The test suite covers Finnhub header authentication (verifying no token leakage 
 ## Security Hardening
 
 - **Secret management**: The Finnhub API token is supplied via the `FINNHUB_TOKEN` environment variable and transmitted in the `X-Finnhub-Token` HTTP header rather than query parameters (mitigating CWE-598).
-- **Gateway hardening**: `spring.cloud.gateway.discovery.locator` is disabled, internal Eureka routes are not exposed, CORS is restricted to explicit methods (`GET`, `POST`, `OPTIONS`) and headers (`Content-Type`, `Authorization`, `X-Requested-With`), and a global filter attaches standard HTTP security response headers.
+- **Gateway hardening**: `spring.cloud.gateway.discovery.locator` is disabled, internal Eureka routes are not exposed, CORS is restricted to explicit methods (`GET`, `POST`, `OPTIONS`) and headers (`Content-Type`, `Authorization`, `X-Requested-With`, `X-Request-Id`), and a global filter attaches standard HTTP security response headers.
 - **Deserialization & Actuator**: Kafka `JsonDeserializer` trusted packages are restricted to `com.stocksim.market.dto`. Spring Boot Actuator exposes only the `health` endpoint on each service.
 - **Container hardening**: All Java Docker images use multi-stage builds with minimal Eclipse Temurin 21 JRE runtime images executing as a non-root `appuser`.
-- **Rate limiting (OWASP API4:2023)**: `api-gateway` applies a Redis-backed Token Bucket `RequestRateLimiter` (`replenishRate=1`, `burstCapacity=10`) keyed by client IP (`X-Forwarded-For` / remote address) on `/api/market/**`.
-- **Auditability & correlation (STRIDE Repudiation)**: `CorrelationIdFilter` generates or propagates `X-Request-Id` on every request/response, and `logback-spring.xml` emits structured ECS 8.11.0 JSON logs for SIEM ingestion.
+- **Rate limiting (OWASP API4:2023)**: `api-gateway` applies a Redis-backed Token Bucket `RequestRateLimiter` (`replenishRate=1`, `burstCapacity=10`) keyed by the TCP peer address (`getRemoteAddress()`) on `/api/market/**` and `/ws/**`. The spoofable `X-Forwarded-For` header is deliberately ignored (mitigating CWE-348).
+- **Auditability & correlation (STRIDE Repudiation)**: `CorrelationIdFilter` generates or propagates `X-Request-Id` on every request/response, and `logback-spring.xml` emits structured ECS 1.2.0 JSON logs for SIEM ingestion.
 - **OAuth2 / JWT RS256 authentication (OWASP API2:2023)**: `api-gateway` acts as a Spring Security WebFlux OAuth2 Resource Server validating RS256 JWTs against Keycloak JWKS (`KEYCLOAK_JWK_SET_URI`). Toggleable via `JWT_AUTH_ENABLED` (`false` by default for local hybrid dev, `true` by default in `docker-compose.yml --profile full`). Realm configuration (`stocksim`, PKCE client `stocksim-frontend`, M2M client `stocksim-backend`, demo role `INVESTOR`) lives in `keycloak/realm-export.json`.
